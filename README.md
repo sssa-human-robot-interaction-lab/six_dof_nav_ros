@@ -4,7 +4,7 @@ Pose filtering package, starting from interactive markers or standard ROS topics
 
 ## Linear interpolation
 
-Fixed the utput update `time_step` $\Delta{t}$, we want to ensure `residual` $\beta$ at `period` $T$, according to the error formula: 
+Fixed output rate the inverse of `time_step` $\Delta{t}$, `residual` $\beta$ at `period` $T$ is ensured by the error formula: 
 
 $$ x_{t+1} = x_{t} + (x_{des} - x_t)\alpha \implies \dot{e} = \frac{\Delta{x}}{\Delta{t}} = e_t\frac{\alpha}{\Delta{t}} \implies e(t) = e_0 \exp{\left(-\frac{\alpha}{\Delta{t}}t\right)} $$
 
@@ -12,4 +12,6 @@ Then:
 
 $$ \beta = \exp{\left(-\frac{\alpha}{\Delta{t}}T\right)} \implies \alpha = -\frac{\ln\left({\beta}\right)}{T}\Delta{t} $$
 
-
+<p align="center">
+  <img src="./resources/linear_interp.png" width="500" title="hover text">
+</p>
