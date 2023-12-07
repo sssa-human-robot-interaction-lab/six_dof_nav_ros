@@ -15,13 +15,17 @@ class SixDofFilter:
 
     __lock = Lock()
 
-    def __init__(self, initial_state: typing.Union[Pose, Transform], step : float = 0.01):
+    def __init__(self, initial_state: typing.Union[Pose, Transform], time_step : float = 0.01, residual : float = 0.05, period : float = 0.2):
 
-        if not isinstance(step, float):
-            raise TypeError("step must be of type float")
-        elif step <= 0:
-            raise ValueError("step must be greater than zero")
-        self.__step = step
+
+        if not isinstance(time_step, float):
+            raise TypeError("time_step must be of type float")
+        if time_step <= 0 or time_step > period:
+            raise ValueError("time_step must be greater than zero and reasonabily less than period")
+        self.__time_step = time_step       
+        
+        self.residual = residual
+        self.period = period
 
         if isinstance(initial_state, Pose):
             self.__p = numpy.array([initial_state.position.x, initial_state.position.y, initial_state.position.z])
@@ -37,9 +41,38 @@ class SixDofFilter:
 
         Server(SixDofFilterConfig, self.__config)
     
+    @property
+    def residual(self):
+        return
+    
+    @residual.setter
+    def residual(self, residual: float):
+        if not isinstance(residual, float):
+            raise TypeError("residual must be of type float")
+        if residual <= 0 or residual >= 1:
+            raise ValueError("residual must be between 0 and 1")
+        self.__residual = residual
+
+    @property
+    def period(self):
+        return
+    
+    @period.setter
+    def period(self, period: float):
+        if not isinstance(period, float):
+            raise TypeError("period must be of type float")
+        if period <= 0:
+            raise ValueError("period must be greater than zero")
+        self.__period = period
+    
     def __config(self, config, level):
-        self.__step = config['step']
+        self.period = config["period"]
+        self.residual = config["residual"]
+        self.__config_step()
         return config
+    
+    def __config_step(self):
+        self.__step = -numpy.log(self.__residual) / self.__period * self.__time_step
         
     def update(self, pose: typing.Union[Pose, Transform]):
         
