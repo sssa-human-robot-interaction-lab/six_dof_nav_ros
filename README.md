@@ -13,5 +13,7 @@ Then:
 $$ \beta = \exp{\left(-\frac{\alpha}{\Delta{t}}T\right)} \implies \alpha = -\frac{\ln\left({\beta}\right)}{T}\Delta{t} $$
 
 <p align="center">
-  <img src="./resources/linear_interp.png" width="500" title="hover text">
+  <img src="./resources/linear_interp.png" width="400" title="hover text">
 </p>
+
+The same error formula applies when `alpha` is referred to fraction of quaternion SLERP.
