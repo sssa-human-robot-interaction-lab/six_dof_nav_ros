@@ -6,7 +6,8 @@ import numpy
 import transformations as ts
 from threading import Lock
 
-from geometry_msgs.msg import Pose, Transform
+from geometry_msgs.msg import Pose, PoseStamped
+from geometry_msgs.msg import Transform, TransformStamped
 
 from dynamic_reconfigure.server import Server
 from six_dof_nav.cfg import SixDofFilterConfig
@@ -15,7 +16,7 @@ class SixDofFilter:
 
     __lock = Lock()
 
-    def __init__(self, initial_state: typing.Union[Pose, Transform], time_step : float = 0.01, residual : float = 0.05, period : float = 0.2):
+    def __init__(self, initial_state: typing.Union[Pose, Transform], time_step : float = 0.01, residual : float = 0.05, period : float = 0.2, fixed_frame : str = 'map', end_effector : str = ''):
 
 
         if not isinstance(time_step, float):
@@ -23,7 +24,7 @@ class SixDofFilter:
         if time_step <= 0 or time_step > period:
             raise ValueError("time_step must be greater than zero and reasonabily less than period")
         self.__time_step = time_step       
-        
+
         self.residual = residual
         self.period = period
 
@@ -40,6 +41,14 @@ class SixDofFilter:
         self.__q_des = copy.deepcopy(self.__q)
 
         Server(SixDofFilterConfig, self.__config)
+
+        if not isinstance(fixed_frame, str):
+            raise TypeError("fixed_frame must be of type str")
+        self.__fixed_frame = fixed_frame
+
+        if not isinstance(end_effector, str):
+            raise TypeError("end_effector must be of type str")
+        self.__end_effector = end_effector
     
     @property
     def residual(self):
@@ -107,6 +116,21 @@ class SixDofFilter:
         t.rotation.x = self.__q[1]
         t.rotation.y = self.__q[2]
         t.rotation.z = self.__q[3]
+        return t
+    
+    @property
+    def pose_stamped(self) -> PoseStamped:
+        p = PoseStamped()
+        p.header.frame_id = self.__fixed_frame
+        p.pose = self.pose
+        return p
+    
+    @property
+    def transform_stamped(self) -> TransformStamped:
+        t = TransformStamped()
+        t.header.frame_id = self.__fixed_frame
+        t.transform = self.transform
+        t.child_frame_id = self.__end_effector
         return t
     
     def spin_once(self):
