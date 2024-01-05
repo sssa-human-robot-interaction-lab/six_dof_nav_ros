@@ -1,5 +1,6 @@
 import rospy, tf2_ros
 
+from std_msgs.msg import Header
 from geometry_msgs.msg import Pose, PoseStamped
 from geometry_msgs.msg import Transform, TransformStamped
 
@@ -14,6 +15,7 @@ def six_dof_init(tf = True):
     period = rospy.get_param('~period', 0.3)
     residual = rospy.get_param('~residual', 0.1)
     msg_type = rospy.get_param('~type', 3)
+    spawn_frame = rospy.get_param('~spawn_frame', True)
 
     if rospy.get_param('~tf', True) and tf:
 
@@ -66,5 +68,13 @@ def six_dof_init(tf = True):
         rospy.Timer(rospy.Duration(1/rate_hz), lambda event: publisher.publish(pose_filter.transform_stamped))
     else:
         rospy.signal_shutdown("Invalid message type [{}].".format(msg_type))
+
+    if spawn_frame:
+        broadcaster = tf2_ros.TransformBroadcaster()
+        rospy.Timer(rospy.Duration(1/rate_hz), lambda event: broadcaster.sendTransform(TransformStamped(
+            Header(stamp=rospy.Time.now(), frame_id=fixed_frame),
+            end_effector + '_filtered',
+            pose_filter.transform
+        )))
 
     return transform, fixed_frame, pose_filter
