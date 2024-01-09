@@ -1,11 +1,42 @@
 import rospy, tf2_ros
 
-from std_msgs.msg import Header
+from std_msgs.msg import Header, Float64MultiArray
 from geometry_msgs.msg import Pose, PoseStamped
 from geometry_msgs.msg import Transform, TransformStamped
 
+from sensor_msgs.msg import JointState
+
 from .six_dof_filter import SixDofFilter
 from .six_dof_marker import make_6dof_marker
+
+from .lin_filter import LinFilter
+
+def lin_filter_init(initial_state, msg_type = Float64MultiArray):
+
+    rate_hz = rospy.get_param('~rate', 100)
+    period = rospy.get_param('~period', 0.3)
+    residual = rospy.get_param('~residual', 0.1)
+
+    publisher = rospy.Publisher(rospy.resolve_name('filtered'), msg_type, queue_size=1)
+    if msg_type == Float64MultiArray:
+        lin_filter = LinFilter(initial_state, 1/rate_hz, period, residual)
+        rospy.Timer(rospy.Duration(1/rate_hz), lambda event: publisher.publish(
+            msg_type(
+                data=lin_filter.data
+                )))
+    elif msg_type == JointState:
+        lin_filter = LinFilter(initial_state.position, 1/rate_hz, period, residual)
+        rospy.Timer(rospy.Duration(1/rate_hz), lambda event: publisher.publish(
+            msg_type(
+                header=Header(stamp=rospy.Time.now()),
+                name=initial_state.name, 
+                position=lin_filter.data
+                )))
+    else:
+        rospy.signal_shutdown("Invalid message type [{}].".format(msg_type))
+
+    rospy.Timer(rospy.Duration(1/rate_hz), lambda event: lin_filter.spin_once())
+    return lin_filter
 
 def six_dof_init(tf = True):
     

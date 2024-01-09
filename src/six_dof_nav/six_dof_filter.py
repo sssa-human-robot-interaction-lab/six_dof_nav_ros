@@ -10,7 +10,7 @@ from geometry_msgs.msg import Pose, PoseStamped
 from geometry_msgs.msg import Transform, TransformStamped
 
 from dynamic_reconfigure.server import Server
-from six_dof_nav.cfg import SixDofFilterConfig
+from six_dof_nav.cfg import LinFilterConfig
 
 class SixDofFilter:
 
@@ -40,7 +40,7 @@ class SixDofFilter:
         self.__p_des = copy.deepcopy(self.__p)
         self.__q_des = copy.deepcopy(self.__q)
 
-        Server(SixDofFilterConfig, self.__config)
+        Server(LinFilterConfig, self.__config)
 
         if not isinstance(fixed_frame, str):
             raise TypeError("fixed_frame must be of type str")

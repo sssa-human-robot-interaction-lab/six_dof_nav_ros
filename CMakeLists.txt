@@ -85,7 +85,7 @@ catkin_python_setup()
 
 ## Generate dynamic reconfigure parameters in the 'cfg' folder
 generate_dynamic_reconfigure_options(
-  cfg/SixDofFilter.cfg
+  cfg/LinFilter.cfg
 )
 
 ###################################
@@ -154,9 +154,11 @@ include_directories(
 
 ## Mark executable scripts (Python etc.) for installation
 ## in contrast to setup.py, you can choose the destination
+FILE(GLOB PY_SCRIPTS
+  scripts/*.py
+)
 catkin_install_python(PROGRAMS
-  scripts/six_dof_marker_node.py
-  scripts/six_dof_filter_node.py
+  ${PY_SCRIPTS}
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
