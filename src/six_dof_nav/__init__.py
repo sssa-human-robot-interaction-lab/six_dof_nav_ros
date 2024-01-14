@@ -1,4 +1,4 @@
-import rospy, tf2_ros
+import rospy, tf2_ros, rostopic
 
 from std_msgs.msg import Header, Float64MultiArray
 from geometry_msgs.msg import Pose, PoseStamped
@@ -6,10 +6,10 @@ from geometry_msgs.msg import Transform, TransformStamped
 
 from sensor_msgs.msg import JointState
 
-from .six_dof_filter import SixDofFilter
-from .six_dof_marker import make_6dof_marker
+from six_dof_nav.six_dof_filter import SixDofFilter
+from six_dof_nav.lin_filter import LinFilter
+from six_dof_nav.six_dof_marker import make_6dof_marker
 
-from .lin_filter import LinFilter
 
 def lin_filter_init(initial_state, msg_type = Float64MultiArray):
 
@@ -45,7 +45,6 @@ def six_dof_init(tf = True):
     rate_hz = rospy.get_param('~rate', 100)
     period = rospy.get_param('~period', 0.3)
     residual = rospy.get_param('~residual', 0.1)
-    msg_type = rospy.get_param('~type', 3)
     spawn_frame = rospy.get_param('~spawn_frame', True)
 
     if rospy.get_param('~tf', True) and tf:
@@ -75,30 +74,56 @@ def six_dof_init(tf = True):
         except:
             rospy.logerr("Could not find transform '{}'-'{}'.".format(fixed_frame, end_effector))
             return None, None, None
-    
-    else:
         
-        fixed_frame = 'map'
-        transform = Transform()
-        transform.rotation.w = 1.0
+        msg_type = TransformStamped
 
-    pose_filter = SixDofFilter(transform, 1/rate_hz, period, residual, fixed_frame, end_effector)
+    else:
+
+        msg_type, _1, _2 = rostopic.get_topic_class(rospy.resolve_name('raw_pose'), blocking=True)
+        rospy.logwarn("Waiting for intial raw pose to become available ({})".format(msg_type.__name__))
+        msg = rospy.wait_for_message(rospy.resolve_name('raw_pose'), msg_type)
+
+        fixed_frame = 'map'
+        end_effector = 'end_effector'
+
+        if isinstance(msg, Pose):
+            transform = Transform(
+                translation=msg.position,
+                rotation=msg.orientation
+            )
+        elif isinstance(msg, Transform):
+            transform = msg
+        elif isinstance(msg, PoseStamped):
+            fixed_frame = msg.header.frame_id
+            transform = Transform(
+                translation=msg.pose.position,
+                rotation=msg.pose.orientation
+            )
+        elif isinstance(msg, TransformStamped):
+            fixed_frame = msg.header.frame_id
+            end_effector = msg.child_frame_id
+            transform = msg.transform
+    
+    pose_filter = SixDofFilter(transform, 1/rate_hz, residual, period, fixed_frame, end_effector)
 
     rospy.Timer(rospy.Duration(1/rate_hz), lambda event: pose_filter.spin_once())
-    if msg_type == 0:
+    if isinstance(msg_type(), Pose):
         publisher = rospy.Publisher(rospy.resolve_name('filtered_pose'), Pose, queue_size=1)
         rospy.Timer(rospy.Duration(1/rate_hz), lambda event: publisher.publish(pose_filter.pose))
-    elif msg_type == 1:
-        publisher = rospy.Publisher(rospy.resolve_name('filtered_pose'), PoseStamped, queue_size=1)
-        rospy.Timer(rospy.Duration(1/rate_hz), lambda event: publisher.publish(pose_filter.pose_stamped))
-    elif msg_type == 2:
+    elif isinstance(msg_type(), Transform):
         publisher = rospy.Publisher(rospy.resolve_name('filtered_pose'), Transform, queue_size=1)
         rospy.Timer(rospy.Duration(1/rate_hz), lambda event: publisher.publish(pose_filter.transform))
-    elif msg_type == 3:
+    elif isinstance(msg_type(), PoseStamped):
+        publisher = rospy.Publisher(rospy.resolve_name('filtered_pose'), PoseStamped, queue_size=1)
+        rospy.Timer(rospy.Duration(1/rate_hz), lambda event: publisher.publish(pose_filter.pose_stamped))
+    elif isinstance(msg_type(), TransformStamped):
         publisher = rospy.Publisher(rospy.resolve_name('filtered_pose'), TransformStamped, queue_size=1)
         rospy.Timer(rospy.Duration(1/rate_hz), lambda event: publisher.publish(pose_filter.transform_stamped))
     else:
+        rospy.logerr("Invalid message type [{}].".format(msg_type))
         rospy.signal_shutdown("Invalid message type [{}].".format(msg_type))
+    
+    rospy.loginfo("Publishing filtered pose as '{}'.".format(msg_type.__name__))
 
     if spawn_frame:
         broadcaster = tf2_ros.TransformBroadcaster()
@@ -107,5 +132,6 @@ def six_dof_init(tf = True):
             end_effector + '_filtered',
             pose_filter.transform
         )))
+        rospy.loginfo("Broadcasting filtered transform {}-{}.".format(fixed_frame, end_effector + '_filtered'))
 
     return transform, fixed_frame, pose_filter
