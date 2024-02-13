@@ -1,8 +1,0 @@
-<?xml version="1.0"?>
-<launch>
-    
-    <node name="six_dof_filter_node" type="six_dof_filter_node.py" pkg="six_dof_nav" output="screen" required="true">
-        <arg name="rate_hz" value="100"/>
-    </node>
-    
-</launch>
