@@ -45,6 +45,7 @@ def six_dof_init(tf = True):
     rate_hz = rospy.get_param('~rate', 100)
     period = rospy.get_param('~period', 0.3)
     residual = rospy.get_param('~residual', 0.1)
+    pose_real = rospy.get_param('~pose_real', False)
     spawn_frame = rospy.get_param('~spawn_frame', True)
     fixed_frame = rospy.get_param('~fixed_frame', 'map')
     marker_frame = str(rospy.get_param('~marker_frame', 'marker_frame'))
@@ -101,19 +102,24 @@ def six_dof_init(tf = True):
     
     pose_filter = SixDofFilter(transform, 1/rate_hz, residual, period, fixed_frame, marker_frame)
 
-    rospy.Timer(rospy.Duration(1/rate_hz), lambda event: pose_filter.spin_once())
+    if pose_real:
+        rospy.Timer(rospy.Duration(1/rate_hz), lambda event, buffer=buffer: pose_filter.spin_once(
+            buffer.lookup_transform(fixed_frame, marker_frame, rospy.Time(0)).transform
+        ))
+    else:
+        rospy.Timer(rospy.Duration(1/rate_hz), lambda event: pose_filter.spin_once())
     if isinstance(msg_type(), Pose):
         publisher = rospy.Publisher(rospy.resolve_name('filtered_pose'), Pose, queue_size=1)
-        rospy.Timer(rospy.Duration(1/rate_hz), lambda event: publisher.publish(pose_filter.pose))
+        rospy.Timer(rospy.Duration(1/rate_hz), lambda event: publisher.publish(pose_filter.pose) if not rospy.is_shutdown() else None)
     elif isinstance(msg_type(), Transform):
         publisher = rospy.Publisher(rospy.resolve_name('filtered_pose'), Transform, queue_size=1)
-        rospy.Timer(rospy.Duration(1/rate_hz), lambda event: publisher.publish(pose_filter.transform))
+        rospy.Timer(rospy.Duration(1/rate_hz), lambda event: publisher.publish(pose_filter.transform) if not rospy.is_shutdown() else None)
     elif isinstance(msg_type(), PoseStamped):
         publisher = rospy.Publisher(rospy.resolve_name('filtered_pose'), PoseStamped, queue_size=1)
-        rospy.Timer(rospy.Duration(1/rate_hz), lambda event: publisher.publish(pose_filter.pose_stamped))
+        rospy.Timer(rospy.Duration(1/rate_hz), lambda event: publisher.publish(pose_filter.pose_stamped) if not rospy.is_shutdown() else None)
     elif isinstance(msg_type(), TransformStamped):
         publisher = rospy.Publisher(rospy.resolve_name('filtered_pose'), TransformStamped, queue_size=1)
-        rospy.Timer(rospy.Duration(1/rate_hz), lambda event: publisher.publish(pose_filter.transform_stamped))
+        rospy.Timer(rospy.Duration(1/rate_hz), lambda event: publisher.publish(pose_filter.transform_stamped) if not rospy.is_shutdown() else None)
     else:
         rospy.logerr("Invalid message type [{}].".format(msg_type))
         rospy.signal_shutdown("Invalid message type [{}].".format(msg_type))
@@ -126,7 +132,7 @@ def six_dof_init(tf = True):
             Header(stamp=rospy.Time.now(), frame_id=fixed_frame),
             marker_frame + '_filtered',
             pose_filter.transform
-        )))
+        )) if not rospy.is_shutdown() else None)
         rospy.loginfo("Broadcasting filtered transform {}-{}.".format(fixed_frame, marker_frame + '_filtered'))
 
     return transform, fixed_frame, pose_filter
