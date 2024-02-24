@@ -6,7 +6,7 @@ Pose filtering package, starting from interactive markers or standard ROS topics
 
 Fixed output rate the inverse of `time_step` $\Delta{t}$, `residual` $\beta$ at `period` $T$ is ensured by the error formula: 
 
-$$ x_{t+1} = x_{t} + (x_{des} - x_t)\alpha \implies \dot{e} = \frac{\Delta{x}}{\Delta{t}} = e_t\frac{\alpha}{\Delta{t}} \implies e(t) = e_0 \exp{\left(-\frac{\alpha}{\Delta{t}}t\right)} $$
+$$ x_{t+1} = x_{t} + (x_{des} - x_t)\alpha \implies \dot{e} = \frac{\Delta{x}}{\Delta{t}} = -e_t\frac{\alpha}{\Delta{t}} \implies e(t) = e_0 \exp{\left(-\frac{\alpha}{\Delta{t}}t\right)} $$
 
 Then:
 

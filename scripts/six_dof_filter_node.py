@@ -3,6 +3,8 @@
 from six_dof_nav import *
 
 if __name__ == '__main__':
+
+    rospy.init_node('six_dof_filter_node')
     
     transform, fixed_frame, pose_filter  = six_dof_init(tf=False)
 
