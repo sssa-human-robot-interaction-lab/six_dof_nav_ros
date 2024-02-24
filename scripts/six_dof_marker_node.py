@@ -6,6 +6,8 @@ from visualization_msgs.msg import InteractiveMarkerControl
 from interactive_markers.interactive_marker_server import InteractiveMarkerServer
 
 if __name__ == '__main__':
+
+    rospy.init_node('six_dof_marker_node')
     
     transform, fixed_frame, pose_filter  = six_dof_init()
 

@@ -39,6 +39,8 @@ class SixDofFilter:
         
         self.__p_des = copy.deepcopy(self.__p)
         self.__q_des = copy.deepcopy(self.__q)
+        self.__p_real = copy.deepcopy(self.__p)
+        self.__q_real = copy.deepcopy(self.__q)
 
         Server(LinFilterConfig, self.__config)
 
@@ -93,7 +95,7 @@ class SixDofFilter:
             self.__q_des = numpy.array([pose.rotation.w, pose.rotation.x, pose.rotation.y, pose.rotation.z])
         else:
             raise TypeError("pose must be of type Pose or Transform")
-        
+    
     @property
     def pose(self) -> Pose:
         p = Pose()
@@ -133,9 +135,16 @@ class SixDofFilter:
         t.child_frame_id = self.__end_effector
         return t
     
-    def spin_once(self):
+    def spin_once(self, transform: Transform = None):
+
+        if transform is not None:
+            self.__p_real = numpy.array([transform.translation.x, transform.translation.y, transform.translation.z])
+            self.__q_real = numpy.array([transform.rotation.w, transform.rotation.x, transform.rotation.y, transform.rotation.z])
+        else:
+            self.__p_real = self.__p
+            self.__q_real = self.__q
 
         self.__lock.acquire()
-        self.__p += (self.__p_des - self.__p) * self.__step
-        self.__q = ts.quaternion_slerp(self.__q, self.__q_des, self.__step)
+        self.__p = self.__p_real + (self.__p_des - self.__p_real) * self.__step
+        self.__q = ts.quaternion_slerp(self.__q_real, self.__q_des, self.__step)
         self.__lock.release()
