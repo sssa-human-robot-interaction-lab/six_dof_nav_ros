@@ -5,6 +5,7 @@ from geometry_msgs.msg import Pose, PoseStamped
 from geometry_msgs.msg import Transform, TransformStamped
 
 from sensor_msgs.msg import JointState
+from std_srvs.srv import Empty
 
 from six_dof_nav.six_dof_filter import SixDofFilter
 from six_dof_nav.lin_filter import LinFilter
@@ -71,7 +72,7 @@ def six_dof_init(tf = True):
         except:
             rospy.logerr("Could not find transform '{}'-'{}'.".format(fixed_frame, marker_frame))
             return None, None, None
-        
+                
     else:
 
         msg_type, _1, _2 = rostopic.get_topic_class(rospy.resolve_name('raw_pose'), blocking=True)
@@ -98,8 +99,14 @@ def six_dof_init(tf = True):
     
     pose_filter = SixDofFilter(transform, 1/rate_hz, residual, period, fixed_frame, marker_frame)
 
+    if rospy.get_param('~tf', True) and tf:
+        def reset_filter(req):
+            pose_filter.reset(buffer.lookup_transform(fixed_frame, marker_frame, rospy.Time(0)).transform)
+            return []
+        rospy.Service('~reset_filter', Empty, reset_filter)
+
     if pose_real:
-        rospy.Timer(rospy.Duration(1/rate_hz), lambda event, buffer=buffer: pose_filter.spin_once(
+        rospy.Timer(rospy.Duration(1/rate_hz), lambda event: pose_filter.spin_once(
             buffer.lookup_transform(fixed_frame, marker_frame, rospy.Time(0)).transform
         ))
     else:
