@@ -68,6 +68,10 @@ class SixDofFilter:
     def period(self):
         return
     
+    @property
+    def name(self):
+        return self.__end_effector
+    
     @period.setter
     def period(self, period: float):
         if not isinstance(period, float):

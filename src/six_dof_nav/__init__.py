@@ -39,7 +39,7 @@ def lin_filter_init(initial_state, msg_type = Float64MultiArray):
     rospy.Timer(rospy.Duration(1/rate_hz), lambda event: lin_filter.spin_once())
     return lin_filter
 
-def six_dof_init(tf = True):
+def six_dof_init(server = None, tf = True):
     
     rate_hz = rospy.get_param('~rate', 100)
     period = rospy.get_param('~period', 0.3)
@@ -102,6 +102,9 @@ def six_dof_init(tf = True):
     if rospy.get_param('~tf', True) and tf:
         def reset_filter(req):
             pose_filter.reset(buffer.lookup_transform(fixed_frame, marker_frame, rospy.Time(0)).transform)
+            if server is not None:
+                server.doSetPose(None, pose_filter.name, pose_filter.pose, pose_filter.pose_stamped.header)
+                server.applyChanges()
             return []
         rospy.Service('~reset_filter', Empty, reset_filter)
 
