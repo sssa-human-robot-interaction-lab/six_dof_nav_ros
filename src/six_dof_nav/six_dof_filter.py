@@ -68,6 +68,10 @@ class SixDofFilter:
     def period(self):
         return
     
+    @property
+    def name(self):
+        return self.__end_effector
+    
     @period.setter
     def period(self, period: float):
         if not isinstance(period, float):
@@ -75,6 +79,20 @@ class SixDofFilter:
         if period <= 0:
             raise ValueError("period must be greater than zero")
         self.__period = period
+    
+    def reset(self, initial_state : typing.Union[Pose, Transform]):
+        if isinstance(initial_state, Pose):
+            self.__p = numpy.array([initial_state.position.x, initial_state.position.y, initial_state.position.z])
+            self.__q = numpy.array([initial_state.orientation.w, initial_state.orientation.x, initial_state.orientation.y, initial_state.orientation.z])
+        elif isinstance(initial_state, Transform):
+            self.__p = numpy.array([initial_state.translation.x, initial_state.translation.y, initial_state.translation.z])
+            self.__q = numpy.array([initial_state.rotation.w, initial_state.rotation.x, initial_state.rotation.y, initial_state.rotation.z])
+        else:
+            raise TypeError("pose must be of type Pose or Transform")
+        self.__p_des = copy.deepcopy(self.__p)
+        self.__q_des = copy.deepcopy(self.__q)
+        self.__p_real = copy.deepcopy(self.__p)
+        self.__q_real = copy.deepcopy(self.__q)        
     
     def __config(self, config, level):
         self.period = config["period"]
