@@ -4,26 +4,26 @@ import copy
 
 from visualization_msgs.msg import InteractiveMarker, InteractiveMarkerControl, Marker
 
-def make_sphere(msg):
+def make_sphere(msg, scale=0.1):
     marker = Marker()
     marker.type = Marker.SPHERE
-    marker.scale.x = 0.1
-    marker.scale.y = 0.1
-    marker.scale.z = 0.1
+    marker.scale.x = scale
+    marker.scale.y = scale
+    marker.scale.z = scale
     marker.color.r = 0.5
     marker.color.g = 0.5
     marker.color.b = 0.5
     marker.color.a = 0.5
     return marker
 
-def make_sphere_control(msg):
+def make_sphere_control(msg, scale=0.1):
     control = InteractiveMarkerControl()
     control.always_visible = True
-    control.markers.append(make_sphere(msg))
+    control.markers.append(make_sphere(msg, scale))
     msg.controls.append(control)
     return msg.controls[-1]
 
-def make_6dof_marker(fixed, interaction_mode, transform, show_6dof, fixed_frame):
+def make_6dof_marker(fixed, interaction_mode, transform, show_6dof, fixed_frame, scale=0.2):
     int_marker = InteractiveMarker()
     int_marker.pose.position.x = transform.translation.x
     int_marker.pose.position.y = transform.translation.y
@@ -33,9 +33,9 @@ def make_6dof_marker(fixed, interaction_mode, transform, show_6dof, fixed_frame)
     int_marker.pose.orientation.z = transform.rotation.z
     int_marker.pose.orientation.w = transform.rotation.w
     int_marker.header.frame_id = fixed_frame
-    int_marker.scale = 0.2
+    int_marker.scale = scale
 
-    make_sphere_control(int_marker)
+    make_sphere_control(int_marker, scale/2.0)
     int_marker.controls[0].interaction_mode = interaction_mode
 
     control = InteractiveMarkerControl()

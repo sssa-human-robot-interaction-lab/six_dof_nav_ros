@@ -65,9 +65,9 @@ def six_dof_init(server = None, tf = True):
         buffer = tf2_ros.Buffer()
         tf2_ros.TransformListener(buffer)
         if not buffer.can_transform(fixed_frame, marker_frame, rospy.Time(0), rospy.Duration(1.0)):
-            rospy.logwarn("Waiting for transform '{}'-'{}' to become available (30 sec).".format(fixed_frame, marker_frame))
+            rospy.logwarn("Waiting for transform '{}'-'{}' to become available (60 sec).".format(fixed_frame, marker_frame))
         try:
-            transform = buffer.lookup_transform(fixed_frame, marker_frame, rospy.Time(0), rospy.Duration(30.0)).transform
+            transform = buffer.lookup_transform(fixed_frame, marker_frame, rospy.Time(0), rospy.Duration(60.0)).transform
             rospy.loginfo("Received transform '{}'-'{}'.".format(fixed_frame, marker_frame))
         except:
             rospy.logerr("Could not find transform '{}'-'{}'.".format(fixed_frame, marker_frame))
