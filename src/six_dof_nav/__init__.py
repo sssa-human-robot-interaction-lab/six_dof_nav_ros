@@ -11,6 +11,7 @@ from six_dof_nav.six_dof_filter import SixDofFilter
 from six_dof_nav.lin_filter import LinFilter
 from six_dof_nav.six_dof_marker import make_6dof_marker
 
+__TF_WAITS__ = 20
 
 def lin_filter_init(initial_state, msg_type = Float64MultiArray):
 
@@ -66,12 +67,17 @@ def six_dof_init(server = None, tf = True):
         tf2_ros.TransformListener(buffer)
         if not buffer.can_transform(fixed_frame, marker_frame, rospy.Time(0), rospy.Duration(1.0)):
             rospy.logwarn("Waiting for transform '{}'-'{}' to become available (60 sec).".format(fixed_frame, marker_frame))
-        try:
-            transform = buffer.lookup_transform(fixed_frame, marker_frame, rospy.Time(0), rospy.Duration(60.0)).transform
-            rospy.loginfo("Received transform '{}'-'{}'.".format(fixed_frame, marker_frame))
-        except:
-            rospy.logerr("Could not find transform '{}'-'{}'.".format(fixed_frame, marker_frame))
-            return None, None, None
+        for n in range(__TF_WAITS__):
+            if rospy.is_shutdown():
+                return None, None, None
+            try:
+                transform = buffer.lookup_transform(fixed_frame, marker_frame, rospy.Time(0), rospy.Duration(3.0)).transform
+                rospy.loginfo("Received transform '{}'-'{}'.".format(fixed_frame, marker_frame))
+                break
+            except:
+                if n == __TF_WAITS__ - 1:
+                    rospy.logerr("Could not find transform '{}'-'{}'.".format(fixed_frame, marker_frame))
+                    return None, None, None
                 
     else:
 
